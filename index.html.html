@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>幸運轉盤</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5; /* 預設亮色背景 */
+            color: #333;
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.5s; /* 背景色切換動畫 */
+        }
+
+        .hidden { display: none !important; }
+
+        /* ==================== 登入頁面 ==================== */
+        #loginPage {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+            z-index: 2000;
+        }
+
+        #loginPage h2 { margin-bottom: 20px; color: #7289da; }
+
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 5px; color: #666; font-size: 0.9em; }
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: #f9f9f9;
+            color: #333;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .input-group input:focus { border-color: #7289da; outline: none; background: #fff; }
+
+        .auth-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.2s;
+        }
+        .btn-login { background-color: #7289da; color: white; }
+        .btn-login:hover { background-color: #5b6eae; }
+        .btn-register { background-color: transparent; border: 1px solid #7289da; color: #7289da; margin-top: 10px; }
+        
+        .btn-guest {
+            background-color: #e4e6eb; 
+            color: #4b4b4b; 
+            margin-top: 20px; 
+            font-size: 1em;
+        }
+        .btn-guest:hover { background-color: #d8dadf; }
+
+        .divider {
+            margin: 20px 0 0 0;
+            border-top: 1px solid #ddd;
+            position: relative;
+        }
+        .divider span {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffffff;
+            padding: 0 10px;
+            color: #999;
+            font-size: 0.8em;
+        }
+
+        .error-msg { color: #ff4444; font-size: 0.9em; margin-top: 10px; min-height: 20px; }
+
+        /* ==================== 主頁面 ==================== */
+        #mainPage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            opacity: 0;
+            transition: opacity 1s;
+            padding-top: 20px;
+        }
+
+        h1 { margin-bottom: 20px; font-weight: 300; letter-spacing: 2px; margin-top: 40px; text-align: center; color: #333;}
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 1200px;
+            width: 100%;
+            z-index: 10;
+            padding-bottom: 50px;
+        }
+
+        .controls {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 350px;
+            max-width: 90%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-sizing: border-box;
+        }
+
+        label { font-size: 0.9em; color: #666; display: block; margin-bottom: 5px; }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            background-color: #f9f9f9;
+            color: #333;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 16px;
+            resize: vertical;
+            box-sizing: border-box;
+            outline: none;
+        }
+        textarea:focus { border-color: #7289da; background: #fff; }
+
+        /* --- 高級設定區 --- */
+        .weight-section {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 5px;
+            z-index: 100;
+            font-size: 0.85em;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: block; 
+        }
+
+        .weight-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 10px 15px;
+            user-select: none;
+            font-weight: bold;
+            gap: 10px;
+            color: #333;
+        }
+        .weight-header:hover { color: #7289da; }
+
+        .settings-content {
+            display: none;
+            border-top: 1px solid #eee;
+            padding: 15px;
+            width: 280px;
+        }
+        .settings-content.show { display: block; }
+
+        .setting-row { margin-bottom: 15px; }
+        .setting-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            color: #666;
+            align-items: center;
+        }
+        
+        input[type=range] { width: 100%; accent-color: #7289da; }
+        input[type=checkbox] { accent-color: #7289da; transform: scale(1.2); cursor: pointer; }
+        /* 顏色選擇器樣式 */
+        input[type=color] {
+            border: none;
+            width: 40px;
+            height: 30px;
+            cursor: pointer;
+            background: none;
+        }
+
+        /* 傻子按鈕樣式 */
+        .fool-trigger-btn {
+            display: none; /* Admin only */
+            width: 100%;
+            padding: 10px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.2s;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 1em;
+            box-shadow: 0 4px 0 #b30000;
+        }
+        .fool-trigger-btn:hover { background: #ff2222; }
+        .fool-trigger-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b30000; }
+
+        /* 權重列表容器 */
+        #weightListContainer {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .weight-list {
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+        .weight-list::-webkit-scrollbar { width: 4px; }
+        .weight-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
+
+        .weight-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+            gap: 10px;
+        }
+        .weight-item input {
+            width: 50px;
+            background: #fff;
+            border: 1px solid #ccc;
+            color: #333;
+            padding: 2px 4px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+        .weight-item input[type="password"] { letter-spacing: 2px; font-weight: bold; color: #999; }
+
+        .btn-spin {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            background: linear-gradient(135deg, #7289da, #5b6eae);
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            box-shadow: 0 4px 0 #4e5d94;
+            user-select: none; 
+        }
+        .btn-spin:active { transform: translateY(4px); box-shadow: none; }
+        .btn-spin:disabled { background: #ccc; color: #888; box-shadow: none; cursor: not-allowed; }
+
+        .wheel-container {
+            position: relative;
+            width: 500px;
+            height: 500px;
+            flex-shrink: 0; 
+            max-width: 90vw;
+            max-height: 90vw;
+            cursor: pointer;
+            transition: transform 0.1s;
+            margin-top: 30px;
+        }
+        .wheel-container:active { transform: scale(0.98); }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(0,0,0,0.1);
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #ff4444;
+            filter: drop-shadow(0px 2px 2px rgba(0,0,0,0.3));
+            z-index: 10;
+        }
+
+        .center-button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd);
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2), inset 0 0 10px rgba(255,255,255,0.8);
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            pointer-events: none; 
+        }
+        
+        .center-text {
+            color: #333;
+            font-weight: 900;
+            font-size: 16px;
+            line-height: 1.2;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+        }
+
+        #resultModal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: #fff;
+            color: #333;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.2);
+            text-align: center;
+            z-index: 3000;
+            width: 90%;
+            max-width: 400px;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-sizing: border-box;
+        }
+        #resultModal.active { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+        #resultModal h2 { margin: 0 0 15px 0; color: #7289da; font-size: 1.2em; line-height: 1.4; }
+        #resultText { font-size: 2.5em; margin: 20px 0; color: #333; word-break: break-word;}
+        
+        .modal-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 25px; }
+        .btn-modal { padding: 12px 0; width: 100%; border-radius: 12px; font-size: 1em; cursor: pointer; border: none; font-weight: bold; flex: 1; }
+        .btn-keep { background-color: #7289da; color: white; }
+        .btn-delete { background-color: #ff4444; color: white; }
+
+        #overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2999;
+            backdrop-filter: blur(2px);
+        }
+
+        #confettiCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3100; }
+        
+        .logout-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: transparent;
+            color: #666;
+            border: 1px solid #ccc;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+        .logout-btn:hover { color: #333; border-color: #333; }
+
+        @media (max-width: 768px) {
+            .weight-section { position: fixed; top: 10px; right: 10px; }
+            h1 { margin-top: 60px; font-size: 1.5em; }
+            .container { flex-direction: column-reverse; align-items: center; gap: 20px; }
+            .controls { width: 100%; }
+            .wheel-container { margin-bottom: 20px; }
+            .pointer {
+                top: -15px;
+                border-width: 30px 15px 0 15px; 
+                border-color: #ff4444 transparent transparent transparent;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginPage">
+        <h2>幸運轉盤登入</h2>
+        <div class="input-group">
+            <label>帳號</label>
+            <input type="text" id="username" placeholder="請輸入帳號">
+        </div>
+        <div class="input-group">
+            <label>密碼</label>
+            <input type="password" id="password" placeholder="請輸入密碼">
+        </div>
+        <div class="error-msg" id="authError"></div>
+        <button class="auth-btn btn-login" onclick="login()">登入</button>
+        <button class="auth-btn btn-register" onclick="register()">註冊新帳號</button>
+        
+        <div class="divider"><span>或</span></div>
+        <button class="auth-btn btn-guest" onclick="guestLogin()">直接使用 (免登入)</button>
+    </div>
+
+    <div id="mainPage" class="hidden">
+        <canvas id="confettiCanvas"></canvas>
+        <button class="logout-btn" onclick="logout()">登出</button>
+        
+        <div class="weight-section" id="adminPanel">
+            <div class="weight-header" onclick="toggleWeightSection()">
+                <span⚙️ 高級設定</span>
+                <span id="toggleIcon" style="font-size: 0.8em;">▼</span>
+            </div>
+            
+            <div class="settings-content" id="settingsContent">
+                
+                <div class="setting-row">
+                    <div class="setting-label">
+                        <span>🎨 背景顏色</span>
+                        <input type="color" id="bgColorPicker" value="#f0f2f5" onchange="changeBackgroundColor(this.value)">
+                    </div>
+                </div>
+
+                <div class="setting-row" id="weightVisibilityRow">
+                    <div class="setting-label">
+                        <span>🔒 隱藏權重數值</span>
+                        <input type="checkbox" id="hideWeightValues" onchange="toggleSecretMode(this.checked)">
+                    </div>
+                    <div style="font-size: 0.8em; color: #999; margin-top: 2px;">勾選後，下方輸入框會變成密碼模式。</div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-label">
+                        <span>🔊 音效開關</span>
+                        <input type="checkbox" id="soundToggle" checked>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-label">
+                        <span>⏱️ 旋轉時間 (秒)</span>
+                        <span id="durationValue">5s</span>
+                    </div>
+                    <input type="range" id="durationSlider" min="1" max="10" value="5" oninput="updateDurationDisplay(this.value)">
+                </div>
+
+                <div style="border-top: 1px solid #eee; margin: 10px 0;"></div>
+                
+                <button class="fool-trigger-btn" id="foolTriggerBtn" onclick="revealSecretWeights()">傻子才會點</button>
+
+                <div id="weightListContainer">
+                    <div style="color: #999; margin-bottom: 10px; font-size: 0.9em;">⚖️ 權重設定 (機率控制)</div>
+                    <div class="weight-list" id="weightList"></div>
+                </div>
+            </div>
+        </div>
+
+        <h1>轉盤</h1>
+
+        <div class="container">
+            <div class="controls">
+                <div>
+                    <label for="nameInput">輸入選項</label>
+                    <textarea id="nameInput" placeholder="Ali&#10;Beatriz&#10;Charles&#10;Diya" oninput="handleNameInput()"></textarea>
+                </div>
+                <button class="btn-spin" id="spinBtn" onclick="spin()">開始旋轉!</button>
+            </div>
+
+            <div class="wheel-container" onclick="spin()">
+                <canvas id="wheelCanvas"></canvas>
+                <div class="center-button" id="centerButton">
+                    <div class="center-text">按我<br>旋轉</div>
+                </div>
+                <div class="pointer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay"></div>
+    <div id="resultModal">
+        <h2>恭喜選這個號碼的人中獎麻煩私信我謝謝。</h2>
+        <h1 id="resultText"></h1>
+        <div class="modal-buttons">
+            <button class="btn-modal btn-delete" onclick="deleteWinner()">刪除</button>
+            <button class="btn-modal btn-keep" onclick="closeModal()">保留</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 設定 ---
+        const ADMIN_USER = "Louis";
+        const ADMIN_PASS = "Louis0705";
+
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const nameInput = document.getElementById('nameInput');
+        const weightListDiv = document.getElementById('weightList');
+        const centerButton = document.getElementById('centerButton');
+        const adminPanel = document.getElementById('adminPanel');
+        const foolTriggerBtn = document.getElementById('foolTriggerBtn');
+        const weightVisibilityRow = document.getElementById('weightVisibilityRow');
+        
+        let items = [];
+        let weightMemory = {}; 
+        let currentWinnerIndex = -1;
+        let audioCtx = null;
+        let lastSegmentIndex = -1;
+        let isIdle = true;
+        let idleAnimationId = null;
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        const colors = [
+            "#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF", 
+            "#FF9F40", "#C9CBCF", "#FF5733", "#8BC34A", "#E91E63",
+            "#00BCD4", "#795548", "#607D8B", "#FFC107", "#3F51B5"
+        ];
+
+        // --- 認證系統 ---
+        function getStoredUsers() {
+            const stored = localStorage.getItem('wheelUsers');
+            return stored ? JSON.parse(stored) : {};
+        }
+
+        function login() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value.trim();
+            const errorDiv = document.getElementById('authError');
+            errorDiv.innerText = "";
+
+            if (!user || !pass) {
+                errorDiv.innerText = "請輸入帳號與密碼";
+                return;
+            }
+
+            if (user === ADMIN_USER && pass === ADMIN_PASS) {
+                authSuccess(user, true);
+                return;
+            }
+
+            const users = getStoredUsers();
+            if (users[user] && users[user] === pass) {
+                authSuccess(user, false);
+            } else {
+                errorDiv.innerText = "帳號或密碼錯誤";
+            }
+        }
+
+        function register() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value.trim();
+            const errorDiv = document.getElementById('authError');
+            errorDiv.innerText = "";
+
+            if (!user || !pass) {
+                errorDiv.innerText = "請輸入要註冊的帳號與密碼";
+                return;
+            }
+            if (user === ADMIN_USER) {
+                errorDiv.innerText = "此帳號已被保留，無法註冊";
+                return;
+            }
+
+            const users = getStoredUsers();
+            if (users[user]) {
+                errorDiv.innerText = "此帳號已存在";
+                return;
+            }
+
+            users[user] = pass;
+            localStorage.setItem('wheelUsers', JSON.stringify(users));
+            alert("註冊成功！請直接登入");
+        }
+
+        function guestLogin() {
+            authSuccess("Guest", false);
+        }
+
+        function authSuccess(user, isAdmin) {
+            document.getElementById('loginPage').classList.add('hidden');
+            const mainPage = document.getElementById('mainPage');
+            mainPage.classList.remove('hidden');
+            setTimeout(() => { mainPage.style.opacity = '1'; }, 50);
+
+            nameInput.value = "Ali\nBeatriz\nCharles\nDiya\nEric";
+            handleNameInput();
+            setupHighResCanvas();
+            startIdleAnimation();
+
+            // 權限控制
+            if (isAdmin) {
+                // Admin: 顯示傻子按鈕 & 顯示隱藏權重開關
+                foolTriggerBtn.style.display = 'block';
+                weightVisibilityRow.style.display = 'block';
+            } else {
+                // Guest/User: 隱藏傻子按鈕 & 隱藏隱藏權重開關
+                foolTriggerBtn.style.display = 'none';
+                weightVisibilityRow.style.display = 'none';
+            }
+            
+            // 讓所有人都能看到設定面板 (因為裡面有音效、時間和背景顏色設定)
+            adminPanel.style.display = 'block';
+        }
+
+        function logout() { location.reload(); }
+
+        // --- 功能邏輯 ---
+        function changeBackgroundColor(color) {
+            document.body.style.backgroundColor = color;
+        }
+
+        function setupHighResCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            if(rect.width === 0) return;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            drawWheel();
+        }
+        window.addEventListener('resize', setupHighResCanvas);
+
+        function toggleWeightSection() {
+            const content = document.getElementById('settingsContent');
+            const icon = document.getElementById('toggleIcon');
+            if (content.classList.contains('show')) {
+                content.classList.remove('show');
+                icon.innerText = '▼';
+            } else {
+                content.classList.add('show');
+                icon.innerText = '▲';
+            }
+        }
+
+        function toggleSecretMode(isChecked) {
+            const inputs = document.querySelectorAll('.weight-item input');
+            inputs.forEach(input => {
+                input.type = isChecked ? 'password' : 'number';
+            });
+        }
+
+        function revealSecretWeights() {
+            const container = document.getElementById('weightListContainer');
+            if (container.style.display === 'block') {
+                container.style.display = 'none';
+            } else {
+                container.style.display = 'block';
+            }
+        }
+
+        function updateDurationDisplay(val) {
+            document.getElementById('durationValue').innerText = val + "s";
+        }
+
+        function handleNameInput() {
+            if (isSpinning) return;
+            const text = nameInput.value;
+            const lines = text.split('\n');
+            let newItems = [];
+            lines.forEach((line) => {
+                const name = line.trim();
+                if (name) {
+                    let w = weightMemory[name] || 1;
+                    newItems.push({ name: name, weight: w, color: null });
+                }
+            });
+            newItems.forEach((item, index) => {
+                item.color = colors[index % colors.length];
+            });
+            items = newItems;
+            renderWeightList();
+            drawWheel();
+        }
+
+        function renderWeightList() {
+            weightListDiv.innerHTML = '';
+            const isSecret = document.getElementById('hideWeightValues').checked;
+
+            if (items.length === 0) {
+                weightListDiv.innerHTML = '<div style="color:#666; padding:5px; text-align:center;">請先輸入選項</div>';
+                return;
+            }
+            items.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'weight-item';
+                div.innerHTML = `
+                    <span style="color:${item.color}; font-weight:bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">● <span style="color:#333">${item.name}</span></span>
+                    <input type="${isSecret ? 'password' : 'number'}" min="0" value="${item.weight}" onchange="updateWeight(${index}, this.value)">
+                `;
+                weightListDiv.appendChild(div);
+            });
+        }
+
+        function updateWeight(index, newWeight) {
+            const val = parseInt(newWeight);
+            if (!isNaN(val) && val >= 0) {
+                items[index].weight = val;
+                weightMemory[items[index].name] = val;
+            }
+        }
+
+        function startIdleAnimation() {
+            if (idleAnimationId) cancelAnimationFrame(idleAnimationId);
+            isIdle = true;
+            function animate() {
+                if (isIdle && !isSpinning) {
+                    currentRotation += 0.003; 
+                    drawWheel();
+                    idleAnimationId = requestAnimationFrame(animate);
+                }
+            }
+            animate();
+        }
+
+        function stopIdleAnimation() {
+            isIdle = false;
+            if (idleAnimationId) cancelAnimationFrame(idleAnimationId);
+        }
+
+        function drawWheel() {
+            const dpr = window.devicePixelRatio || 1;
+            const width = canvas.width / dpr;
+            const height = canvas.height / dpr;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const outsideRadius = Math.min(width, height) / 2 * 0.95;
+            const textRadius = outsideRadius * 0.65;
+            
+            ctx.clearRect(0, 0, width, height);
+            if (items.length === 0) return;
+
+            const itemArc = (Math.PI * 2) / items.length;
+            let angle = currentRotation;
+
+            for (let i = 0; i < items.length; i++) {
+                ctx.beginPath();
+                ctx.fillStyle = items[i].color;
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, outsideRadius, angle, angle + itemArc, false);
+                ctx.lineTo(centerX, centerY);
+                ctx.fill();
+                ctx.save();
+
+                ctx.translate(centerX + Math.cos(angle + itemArc / 2) * textRadius, 
+                            centerY + Math.sin(angle + itemArc / 2) * textRadius);
+                ctx.rotate(angle + itemArc / 2 + Math.PI / 2);
+                
+                ctx.fillStyle = "white";
+                let baseSize = Math.min(width, height) / 20;
+                let fontSize = baseSize; 
+                if (items.length > 10) fontSize = baseSize * 0.8;
+                if (items.length > 20) fontSize = baseSize * 0.6;
+                ctx.font = `bold ${fontSize}px Arial`;
+                
+                let text = items[i].name;
+                if (text.length > 10) text = text.substring(0, 9) + "..";
+                
+                ctx.fillText(text, -ctx.measureText(text).width / 2, 0);
+                ctx.restore();
+                
+                angle += itemArc;
+            }
+        }
+
+        function spin() {
+            if (isSpinning) return;
+            const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+            if (items.length === 0 || totalWeight === 0) {
+                alert("請輸入有效選項！");
+                return;
+            }
+
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            } else if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            isSpinning = true;
+            stopIdleAnimation();
+            document.getElementById('spinBtn').disabled = true;
+            nameInput.disabled = true;
+            centerButton.style.opacity = '0';
+            centerButton.style.pointerEvents = 'none';
+
+            let random = Math.random() * totalWeight;
+            currentWinnerIndex = -1;
+            for(let i=0; i < items.length; i++) {
+                if (random < items[i].weight) {
+                    currentWinnerIndex = i;
+                    break;
+                }
+                random -= items[i].weight;
+            }
+
+            const sliceAngle = (Math.PI * 2) / items.length;
+            const offset = (Math.random() * 0.6 + 0.2) * sliceAngle;
+            
+            let delta = - currentRotation - (currentWinnerIndex * sliceAngle + offset) - (Math.PI / 2);
+            
+            const durationSec = parseInt(document.getElementById('durationSlider').value);
+            const duration = durationSec * 1000;
+            const rounds = Math.max(5, durationSec * 2); 
+            while(delta < Math.PI * 2 * rounds) {
+                delta += Math.PI * 2;
+            }
+            
+            const startTime = performance.now();
+            const startRotation = currentRotation;
+            lastSegmentIndex = -1;
+
+            function animate(currentTime) {
+                const elapsed = currentTime - startTime;
+                if (elapsed < duration) {
+                    const progress = 1 - Math.pow(1 - (elapsed / duration), 3);
+                    currentRotation = startRotation + (delta * progress);
+                    
+                    if (document.getElementById('soundToggle').checked) {
+                        const currentSegment = Math.floor((currentRotation + Math.PI / 2) / sliceAngle);
+                        if (lastSegmentIndex !== -1 && currentSegment !== lastSegmentIndex) {
+                            playTickSound();
+                        }
+                        lastSegmentIndex = currentSegment;
+                    }
+
+                    drawWheel();
+                    requestAnimationFrame(animate);
+                } else {
+                    currentRotation = startRotation + delta;
+                    drawWheel();
+                    isSpinning = false;
+                    document.getElementById('spinBtn').disabled = false;
+                    nameInput.disabled = false;
+                    centerButton.style.opacity = '1';
+                    centerButton.style.pointerEvents = 'auto'; 
+                    showResult(items[currentWinnerIndex].name);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function playTickSound() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.05);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.05);
+        }
+
+        function playWinSound() {
+            if (!document.getElementById('soundToggle').checked) return;
+            if (!audioCtx) return;
+            const notes = [
+                { f: 523.25, d: 0.2 }, { f: 659.25, d: 0.2 }, { f: 783.99, d: 0.2 }, 
+                { f: 1046.50, d: 0.2 }, { f: 783.99, d: 0.2 }, { f: 1046.50, d: 0.8 }
+            ];
+            let time = audioCtx.currentTime;
+            notes.forEach((note) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = note.f;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(time);
+                gain.gain.setValueAtTime(0, time);
+                gain.gain.linearRampToValueAtTime(0.3, time + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + note.d);
+                osc.stop(time + note.d);
+                time += note.d * 0.8;
+            });
+        }
+
+        function showResult(text) {
+            document.getElementById('resultText').innerText = text;
+            const overlay = document.getElementById('overlay');
+            const modal = document.getElementById('resultModal');
+            overlay.style.display = 'block';
+            modal.style.display = 'block';
+            setTimeout(() => { modal.classList.add('active'); }, 10);
+            playWinSound();
+            startConfetti();
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('overlay');
+            const modal = document.getElementById('resultModal');
+            modal.classList.remove('active');
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                modal.style.display = 'none';
+                stopConfetti();
+                startIdleAnimation();
+            }, 300);
+        }
+
+        function deleteWinner() {
+            if (currentWinnerIndex !== -1 && currentWinnerIndex < items.length) {
+                items.splice(currentWinnerIndex, 1);
+                const newText = items.map(item => item.name).join('\n');
+                nameInput.value = newText;
+                renderWeightList();
+                drawWheel();
+                closeModal();
+            }
+        }
+
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let animationId = null;
+        
+        function resizeConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfetti);
+        resizeConfetti();
+        
+        function createConfetti() {
+            const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4CAF50', '#8BC34A', '#CDDC39', '#FFEB3B', '#FFC107', '#FF9800', '#FF5722'];
+            for (let i = 0; i < 200; i++) {
+                confettiParticles.push({
+                    x: Math.random() * window.innerWidth, y: window.innerHeight + Math.random() * 100,
+                    r: Math.random() * 15 + 10, dx: Math.random() * 4 - 2, dy: -(Math.random() * 10 + 5),
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.random() * 10, tiltAngle: Math.random(), tiltAngleIncremental: Math.random() * 0.07 + 0.05
+                });
+            }
+        }
+        function drawConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles.forEach((p, index) => {
+                p.tiltAngle += p.tiltAngleIncremental;
+                p.y += p.dy; p.x += p.dx + Math.sin(p.tiltAngle) * 2; p.dy += 0.05;
+                cCtx.beginPath(); cCtx.lineWidth = p.r; cCtx.strokeStyle = p.color;
+                cCtx.moveTo(p.x + p.tilt + p.r / 2, p.y); cCtx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r); cCtx.stroke();
+                if (p.y > window.innerHeight + 100 && p.dy > 0) confettiParticles.splice(index, 1);
+            });
+            if (confettiParticles.length > 0) animationId = requestAnimationFrame(drawConfetti);
+        }
+        function startConfetti() { confettiParticles = []; createConfetti(); if (animationId) cancelAnimationFrame(animationId); drawConfetti(); }
+        function stopConfetti() {}
+    </script>
+</body>
+</html>
